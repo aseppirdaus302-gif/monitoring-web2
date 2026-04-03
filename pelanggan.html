@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Pelanggan - Monitoring ASEPNET</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Firebase SDK -->
+     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">
+                <h2>ASEPNET</h2>
+                <button class="close-sidebar">&times;</button>
+            </div>
+            <nav class="nav-menu">
+                <a href="dashboard.html" class="nav-item">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="pelanggan.html" class="nav-item active">
+                    <span>👥</span> Data Pelanggan
+                </a>
+                <a href="tambah.html" class="nav-item">
+                    <span>➕</span> Tambah Pelanggan
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <header>
+                <div class="header-left">
+                    <button class="menu-toggle">
+                        <span>☰</span> Menu
+                    </button>
+                    <h1>Data Pelanggan</h1>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Cari pelanggan...">
+                </div>
+            </header>
+
+            <!-- Tabel Pelanggan -->
+            <div class="table-responsive">
+                <div class="table-header">
+                    <h2>Daftar Pelanggan</h2>
+                    <a href="tambah.html" class="btn-submit" style="width: auto; padding: 12px 24px; text-decoration: none;">➕ Tambah Baru</a>
+                </div>
+                <table id="pelangganTable">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nama</th>
+                            <th>Alamat</th>
+                            <th>Paket</th>
+                            <th>Status</th>
+                            <th>Jatuh Tempo</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pelangganTableBody">
+                        <tr>
+                            <td colspan="7" style="text-align: center;">Memuat data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation -->
+    </div>
+
+    <!-- Modal Edit -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Edit Pelanggan</h2>
+            <p>Ubah data pelanggan sesuai kebutuhan</p>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label>Nama Lengkap</label>
+                    <input type="text" id="editNama" placeholder="Masukkan nama lengkap" required>
+                </div>
+                <div class="form-group">
+                    <label>Alamat</label>
+                    <textarea id="editAlamat" placeholder="Masukkan alamat lengkap" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Paket Internet</label>
+                    <select id="editPaket" required>
+                        <option value="10 Mbps">10 Mbps</option>
+                        <option value="20 Mbps">20 Mbps</option>
+                        <option value="30 Mbps">30 Mbps</option>
+                        <option value="50 Mbps">50 Mbps</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="editStatus" required>
+                        <option value="aktif">Aktif</option>
+                        <option value="nonaktif">Nonaktif</option>
+                        <option value="menunggak">Menunggak</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Jatuh Tempo (Tanggal)</label>
+                    <input type="number" id="editJatuhTempo" min="1" max="31" placeholder="1-31" required>
+                </div>
+                <button type="submit" class="btn-simpan">Simpan Perubahan</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="navbar.js"></script>
+    <script>
+        // Konfigurasi Firebase
+        // Import the functions you need from the SDKs you need
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBet1pwN9WDK46mI78_Uk5TnHLC2JQeUN8",
+  authDomain: "monitoring-network-ce967.firebaseapp.com",
+  projectId: "monitoring-network-ce967",
+  storageBucket: "monitoring-network-ce967.firebasestorage.app",
+  messagingSenderId: "1077878494974",
+  appId: "1:1077878494974:web:319005ef16b8b2a22af7af"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+        // Load semua pelanggan
+        function loadPelanggan() {
+            db.collection("pelanggan")
+                .orderBy("nama")
+                .onSnapshot((snapshot) => {
+                    let html = '';
+                    let no = 1;
+                    
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        const statusClass = data.status === 'aktif' ? 'status-aktif' : 
+                                          (data.status === 'nonaktif' ? 'status-nonaktif' : 'status-menunggak');
+                        
+                        html += `<tr>
+                            <td>${no++}</td>
+                            <td>${data.nama}</td>
+                            <td>${data.alamat}</td>
+                            <td>${data.paket}</td>
+                            <td><span class="status-badge ${statusClass}">${data.status}</span></td>
+                            <td>Tanggal ${data.jatuhTempo}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-edit" onclick="editPelanggan('${doc.id}')">
+                                        <span></span> Edit
+                                    </button>
+                                    <button class="btn-hapus" onclick="hapusPelanggan('${doc.id}')">
+                                        <span>️</span> Hapus
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>`;
+                    });
+                    
+                    if (html === '') {
+                        html = '<tr><td colspan="7" style="text-align: center;">Belum ada data pelanggan</td></tr>';
+                    }
+                    
+                    document.getElementById('pelangganTableBody').innerHTML = html;
+                });
+        }
+
+        // Fungsi hapus pelanggan
+        window.hapusPelanggan = function(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+                db.collection("pelanggan").doc(id).delete()
+                    .then(() => {
+                        showNotification('Data berhasil dihapus!', 'success');
+                    })
+                    .catch((error) => {
+                        showNotification('Error: ' + error.message, 'error');
+                    });
+            }
+        };
+
+        // Fungsi edit pelanggan
+        window.editPelanggan = function(id) {
+            db.collection("pelanggan").doc(id).get().then((doc) => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    document.getElementById('editId').value = id;
+                    document.getElementById('editNama').value = data.nama;
+                    document.getElementById('editAlamat').value = data.alamat;
+                    document.getElementById('editPaket').value = data.paket;
+                    document.getElementById('editStatus').value = data.status;
+                    document.getElementById('editJatuhTempo').value = data.jatuhTempo;
+                    
+                    document.getElementById('editModal').style.display = 'block';
+                }
+            });
+        };
+
+        // Submit form edit
+        document.getElementById('editForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const id = document.getElementById('editId').value;
+            const nama = document.getElementById('editNama').value;
+            const alamat = document.getElementById('editAlamat').value;
+            const paket = document.getElementById('editPaket').value;
+            const status = document.getElementById('editStatus').value;
+            const jatuhTempo = document.getElementById('editJatuhTempo').value;
+
+            db.collection("pelanggan").doc(id).update({
+                nama: nama,
+                alamat: alamat,
+                paket: paket,
+                status: status,
+                jatuhTempo: jatuhTempo
+            })
+            .then(() => {
+                showNotification('Data berhasil diupdate!', 'success');
+                document.getElementById('editModal').style.display = 'none';
+            })
+            .catch((error) => {
+                showNotification('Error: ' + error.message, 'error');
+            });
+        });
+
+        // Modal close
+        document.querySelector('.close').addEventListener('click', () => {
+            document.getElementById('editModal').style.display = 'none';
+        });
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        };
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('keyup', function() {
+            const searchValue = this.value.toLowerCase();
+            const rows = document.querySelectorAll('#pelangganTableBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchValue) ? '' : 'none';
+            });
+        });
+
+        // Show notification function
+        function showNotification(message, type) {
+            const alert = document.createElement('div');
+            alert.className = 'alert';
+            alert.innerHTML = message;
+            alert.style.borderLeftColor = type === 'success' ? '#10B981' : '#EF4444';
+            
+            document.body.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 3000);
+        }
+
+        // Initialize
+        loadPelanggan();
+    </script>
+</body>
+</html>

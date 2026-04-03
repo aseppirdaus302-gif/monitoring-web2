@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Monitoring ASEPNET</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Firebase SDK - Gunakan SATU versi saja -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">
+                <h2>ASEPNET</h2>
+                <button class="close-sidebar">&times;</button>
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item active">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="pelanggan.html" class="nav-item">
+                    <span>👥</span> Data Pelanggan
+                </a>
+                <a href="tambah.html" class="nav-item">
+                    <span>➕</span> Tambah Pelanggan
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <header>
+                <div class="header-left">
+                    <button class="menu-toggle">
+                        <span>☰</span> Menu
+                    </button>
+                    <h1>Dashboard Monitoring</h1>
+                </div>
+                <div class="date">
+                    <span id="currentDate"></span>
+                </div>
+            </header>
+
+            <!-- Statistik Cards -->
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div class="stat-icon"><img src="pelanggan.webp" width="35px"></div>
+                    <div class="stat-info">
+                        <h3>Total Pelanggan</h3>
+                        <p id="totalPelanggan">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><img src="true.webp" width="35px"></div>
+                    <div class="stat-info">
+                        <h3>Pelanggan Aktif</h3>
+                        <p id="aktifCount">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><img src="larangan.webp" width="35px"></div>
+                    <div class="stat-info">
+                        <h3>Pelanggan Nonaktif</h3>
+                        <p id="nonaktifCount">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><img src="larangan.webp" width="35px"></div>
+                    <div class="stat-info">
+                        <h3>Menunggak</h3>
+                        <p id="menunggakCount">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafik Sederhana -->
+            <div class="chart-container">
+                <h2>Statistik Status Pelanggan</h2>
+                <div class="chart-bars">
+                    <div class="chart-bar">
+                        <div class="bar-label">Aktif</div>
+                        <div class="bar-progress">
+                            <div id="aktifBar" class="bar-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="bar-value" id="aktifBarValue">0</div>
+                    </div>
+                    <div class="chart-bar">
+                        <div class="bar-label">Nonaktif</div>
+                        <div class="bar-progress">
+                            <div id="nonaktifBar" class="bar-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="bar-value" id="nonaktifBarValue">0</div>
+                    </div>
+                    <div class="chart-bar">
+                        <div class="bar-label">Menunggak</div>
+                        <div class="bar-progress">
+                            <div id="menunggakBar" class="bar-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="bar-value" id="menunggakBarValue">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daftar Pelanggan Terbaru -->
+            <div class="recent-customers">
+                <div class="table-header">
+                    <h2>Pelanggan Terbaru</h2>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Alamat</th>
+                                <th>Paket</th>
+                                <th>Status</th>
+                                <th>Jatuh Tempo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentCustomersTable">
+                            <tr>
+                                <td colspan="5" style="text-align: center;">Memuat data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cukup panggil SATU kali -->
+    <script src="navbar.js"></script>
+    
+    <script>
+    // Konfigurasi Firebase - PASTIKAN SAMA DENGAN LOGIN.HTML
+    // Import the functions you need from the SDKs you need
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBet1pwN9WDK46mI78_Uk5TnHLC2JQeUN8",
+  authDomain: "monitoring-network-ce967.firebaseapp.com",
+  projectId: "monitoring-network-ce967",
+  storageBucket: "monitoring-network-ce967.firebasestorage.app",
+  messagingSenderId: "1077878494974",
+  appId: "1:1077878494974:web:319005ef16b8b2a22af7af"
+};
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    // 🔐 CEK AUTHENTICATION SEBELUM LOAD APAPUN
+    auth.onAuthStateChanged(function(user) {
+        if (!user) {
+            // Tidak ada user yang login, redirect ke login
+            window.location.href = "index.html";
+        } else {
+            // User sudah login, lanjut load data
+            loadData();
+        }
+    });
+
+    // Format tanggal
+    function formatDate(date) {
+        const d = new Date(date);
+        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                       'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    // Update current date
+    document.getElementById('currentDate').textContent = formatDate(new Date());
+
+    // Load statistik dan data - pindah ke dalam fungsi
+    function loadData() {
+        // Load statistik
+        db.collection("pelanggan").onSnapshot((snapshot) => {
+            let total = 0;
+            let aktif = 0;
+            let nonaktif = 0;
+            let menunggak = 0;
+
+            snapshot.forEach((doc) => {
+                total++;
+                const data = doc.data();
+                if (data.status === 'aktif') aktif++;
+                else if (data.status === 'nonaktif') nonaktif++;
+                else if (data.status === 'menunggak') menunggak++;
+            });
+
+            // Update angka
+            document.getElementById('totalPelanggan').textContent = total;
+            document.getElementById('aktifCount').textContent = aktif;
+            document.getElementById('nonaktifCount').textContent = nonaktif;
+            document.getElementById('menunggakCount').textContent = menunggak;
+
+            // Update bar chart
+            if (total > 0) {
+                document.getElementById('aktifBar').style.width = (aktif / total * 100) + '%';
+                document.getElementById('nonaktifBar').style.width = (nonaktif / total * 100) + '%';
+                document.getElementById('menunggakBar').style.width = (menunggak / total * 100) + '%';
+                
+                document.getElementById('aktifBarValue').textContent = aktif + ' (' + Math.round(aktif / total * 100) + '%)';
+                document.getElementById('nonaktifBarValue').textContent = nonaktif + ' (' + Math.round(nonaktif / total * 100) + '%)';
+                document.getElementById('menunggakBarValue').textContent = menunggak + ' (' + Math.round(menunggak / total * 100) + '%)';
+            }
+        });
+
+        // Load recent customers
+        db.collection("pelanggan")
+            .orderBy("createdAt", "desc")
+            .limit(5)
+            .onSnapshot((snapshot) => {
+                let html = '';
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const statusClass = data.status === 'aktif' ? 'status-aktif' : 
+                                      (data.status === 'nonaktif' ? 'status-nonaktif' : 'status-menunggak');
+                    html += `<tr>
+                        <td>${data.nama}</td>
+                        <td>${data.alamat}</td>
+                        <td>${data.paket}</td>
+                        <td><span class="status-badge ${statusClass}">${data.status}</span></td>
+                        <td>Tanggal ${data.jatuhTempo}</td>
+                    </tr>`;
+                });
+                
+                if (html === '') {
+                    html = '<tr><td colspan="5" style="text-align: center;">Belum ada data pelanggan</td></tr>';
+                }
+                
+                document.getElementById('recentCustomersTable').innerHTML = html;
+            });
+    }
+
+    // Atur state awal sidebar
+    if (window.innerWidth <= 768) {
+        document.querySelector('.sidebar').classList.add('closed');
+        document.querySelector('.main-content').classList.add('expanded');
+    } else {
+        document.querySelector('.sidebar').classList.remove('closed');
+        document.querySelector('.main-content').classList.remove('expanded');
+    }
+    </script>
+</body>
+</html>

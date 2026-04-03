@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tambah Pelanggan - Monitoring ASEPNET</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">
+                <h2>ASEPNET</h2>
+                <button class="close-sidebar">&times;</button>
+            </div>
+            <nav class="nav-menu">
+                <a href="dashboard.html" class="nav-item">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="pelanggan.html" class="nav-item">
+                    <span>👥</span> Data Pelanggan
+                </a>
+                <a href="tambah.html" class="nav-item active">
+                    <span>➕</span> Tambah Pelanggan
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <header>
+                <div class="header-left">
+                    <button class="menu-toggle">
+                        <span>☰</span> Menu
+                    </button>
+                    <h1>Tambah Pelanggan Baru</h1>
+                </div>
+            </header>
+
+            <!-- Form Tambah -->
+            <div class="form-container">
+                <div class="form-header">
+                    <h2>Formulir Pendaftaran</h2>
+                    <p>Isi data pelanggan dengan lengkap dan benar</p>
+                </div>
+                <form id="tambahForm">
+                    <div class="form-group">
+                        <label for="nama">Nama Lengkap <span class="required">*</span></label>
+                        <input type="text" id="nama" placeholder="Masukkan nama lengkap" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="alamat">Alamat Lengkap <span class="required">*</span></label>
+                        <textarea id="alamat" placeholder="Masukkan alamat lengkap" rows="3" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="paket">Paket Internet <span class="required">*</span></label>
+                        <select id="paket" required>
+                            <option value="" disabled selected>Pilih paket</option>
+                            <option value="10 Mbps">10 Mbps</option>
+                            <option value="20 Mbps">20 Mbps</option>
+                            <option value="30 Mbps">30 Mbps</option>
+                            <option value="50 Mbps">50 Mbps</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="status">Status <span class="required">*</span></label>
+                            <select id="status" required>
+                                <option value="" disabled selected>Pilih status</option>
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Nonaktif</option>
+                                <option value="menunggak">Menunggak</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="jatuhTempo">Jatuh Tempo (Tanggal) <span class="required">*</span></label>
+                            <input type="number" id="jatuhTempo" min="1" max="31" placeholder="Contoh: 25" required>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="reset" class="btn-reset">Reset Form</button>
+                        <button type="submit" class="btn-submit">Simpan ke Firebase</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation -->
+       
+    </div>
+
+    <script src="navbar.js"></script>
+    <script>
+        // Konfigurasi Firebase
+        // Import the functions you need from the SDKs you need
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBet1pwN9WDK46mI78_Uk5TnHLC2JQeUN8",
+  authDomain: "monitoring-network-ce967.firebaseapp.com",
+  projectId: "monitoring-network-ce967",
+  storageBucket: "monitoring-network-ce967.firebasestorage.app",
+  messagingSenderId: "1077878494974",
+  appId: "1:1077878494974:web:319005ef16b8b2a22af7af"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+        // Show notification function
+        function showNotification(message, type) {
+            const alert = document.createElement('div');
+            alert.className = 'alert';
+            alert.innerHTML = message;
+            alert.style.borderLeftColor = type === 'success' ? '#10B981' : '#EF4444';
+            
+            document.body.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 3000);
+        }
+
+        // Handle form submit
+        document.getElementById('tambahForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            // Ambil data form
+            const nama = document.getElementById('nama').value.trim();
+            const alamat = document.getElementById('alamat').value.trim();
+            const paket = document.getElementById('paket').value;
+            const status = document.getElementById('status').value;
+            const jatuhTempo = document.getElementById('jatuhTempo').value;
+
+            // Validasi tambahan
+            if (!nama || !alamat || !paket || !status || !jatuhTempo) {
+                showNotification('Semua field harus diisi!', 'error');
+                return;
+            }
+
+            if (jatuhTempo < 1 || jatuhTempo > 31) {
+                showNotification('Tanggal jatuh tempo harus antara 1-31!', 'error');
+                return;
+            }
+
+            // Simpan ke Firestore
+            db.collection("pelanggan").add({
+                nama: nama,
+                alamat: alamat,
+                paket: paket,
+                status: status,
+                jatuhTempo: jatuhTempo,
+                createdAt: new Date().toISOString()
+            })
+            .then((docRef) => {
+                showNotification('Data berhasil disimpan!', 'success');
+                document.getElementById('tambahForm').reset();
+            })
+            .catch((error) => {
+                showNotification('Error: ' + error.message, 'error');
+            });
+        });
+
+        // Reset form handler
+        let isManualReset = false;
+
+document.querySelector('.btn-reset').addEventListener('click', () => {
+    isManualReset = true;
+});
+
+document.getElementById('tambahForm').addEventListener('reset', () => {
+    if (isManualReset) {
+        setTimeout(() => {
+            showNotification('Form telah direset', 'success');
+            isManualReset = false;
+        }, 100);
+    }
+});
+    </script>
+</body>
+</html>
